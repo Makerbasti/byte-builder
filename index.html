@@ -308,94 +308,31 @@
             id: "brot",
             label: "Brot",
             type: "radio",
-            options: [
-              "Italian",
-              "Cheese Oregano (Käse-Oregano)",
-              "Vollkornbrot",
-              "Sesam",
-              "Honey Oat",
-              "Flatbread",
-              "Glutenfreies Brot"
-            ]
-          },
-          {
-            id: "fleisch",
-            label: "Belag / Protein",
-            type: "radio",
-            options: [
-              "Chicken Teriyaki",
-              "Chicken Fajita",
-              "Chicken Tandoori",
-              "Pulled Chicken Breast",
-              "BBQ Pulled Pork",
-              "Italian B.M.T.",
-              "Philly Beef & Cheese",
-              "BBQ Rib",
-              "Tuna",
-              "Plant-based Chicken Teriyaki",
-              "Spicy Vegan Patty",
-              "Veggie Delite"
-            ]
+            options: ["Italian", "Cheese Oregano (Käse-Oregano)", "Vollkorn", "Sesam"]
           },
           {
             id: "kaese",
             label: "Käse",
             type: "radio",
-            options: [
-              "Scheibenkäse",
-              "Cheddar",
-              "Mozzarella-Cheddar Mix",
-              "Frischkäse",
-              "Vegan Slices"
-            ]
+            options: ["Scheibenkäse", "Cheddar", "Ohne Käse"]
           },
           {
             id: "gemuese",
             label: "Gemüse",
             type: "checkbox",
-            options: [
-              "Salat",
-              "Rucola",
-              "Spinat",
-              "Tomaten",
-              "Gurken",
-              "Gewürzgurken",
-              "Rote Zwiebeln",
-              "Grüne Paprika",
-              "Mais",
-              "Karotten",
-              "Schwarze Oliven",
-              "Jalapeños"
-            ]
+            options: ["Salat", "Tomaten", "Gurken", "Zwiebeln", "Paprika", "Jalapeños", "Oliven"]
           },
           {
             id: "saucen",
             label: "Saucen",
             type: "checkbox",
-            options: [
-              "Lite Mayonnaise",
-              "Sweet Onion",
-              "Chipotle Southwest",
-              "Hickory Smoked BBQ",
-              "Honey & Wholegrain Mustard",
-              "Caesar",
-              "Joghurt",
-              "Hot Sauce",
-              "Garlic & Herb",
-              "Vegan Garlic Aioli",
-              "Döner Sauce"
-            ]
+            options: ["Sweet Onion", "Chipotle Southwest", "Barbecue", "Honig-Senf", "Knoblauch"]
           },
           {
             id: "extras",
             label: "Extras",
             type: "checkbox",
-            options: [
-              "Doppelt Fleisch",
-              "Extra Käse",
-              "Extra Bacon",
-              "Guacamole"
-            ]
+            options: ["Doppelt Fleisch", "Extra Käse", "Bacon"]
           }
         ]
       },
@@ -423,7 +360,7 @@
       }
     };
 
-    const STORAGE_KEY = "byte_builder_config_v1";
+    const STORAGE_KEY = "byte_builder_config_v2";
 
     function loadInitialConfig() {
       try {
