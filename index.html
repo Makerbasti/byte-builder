@@ -242,7 +242,6 @@
 
   <main>
     <section class="card">
-
       <h2>1. Dein Teil konfigurieren</h2>
       <form id="orderForm">
         <div class="field">
@@ -300,47 +299,153 @@
   <script>
     const TEMPLATES = {
       subway: {
-        key: "subway",
         title: "Sub-Konfigurator",
         emoji: "🥪",
         accent: "#16a34a",
         categories: [
           { id: "groesse", label: "Größe", type: "radio", options: ["15 cm", "30 cm"] },
-          { id: "brot", label: "Brot", type: "radio", options: ["Italian", "Cheese Oregano", "Vollkorn", "Sesam"] },
-          { id: "belag", label: "Belag", type: "radio", options: ["Chicken Teriyaki", "Tuna", "Italian B.M.T.", "Veggie Delite", "Steak & Cheese"] },
-          { id: "kaese", label: "Käse", type: "radio", options: ["Cheddar", "American Cheese", "Reibekäse", "Ohne Käse"] },
-          { id: "toasted", label: "Getoastet", type: "toggle", options: [] },
-          { id: "gemuese", label: "Gemüse", type: "checkbox", options: ["Salat", "Gurke", "Tomate", "Zwiebeln", "Paprika", "Jalapeños", "Oliven"] },
-          { id: "sossen", label: "Soßen", type: "checkbox", options: ["Sweet Onion", "Chipotle", "Honey Mustard", "Knoblauch", "BBQ"] }
+          {
+            id: "brot",
+            label: "Brot",
+            type: "radio",
+            options: [
+              "Italian",
+              "Cheese Oregano (Käse-Oregano)",
+              "Vollkornbrot",
+              "Sesam",
+              "Honey Oat",
+              "Flatbread",
+              "Glutenfreies Brot"
+            ]
+          },
+          {
+            id: "fleisch",
+            label: "Belag / Protein",
+            type: "radio",
+            options: [
+              "Chicken Teriyaki",
+              "Chicken Fajita",
+              "Chicken Tandoori",
+              "Pulled Chicken Breast",
+              "BBQ Pulled Pork",
+              "Italian B.M.T.",
+              "Philly Beef & Cheese",
+              "BBQ Rib",
+              "Tuna",
+              "Plant-based Chicken Teriyaki",
+              "Spicy Vegan Patty",
+              "Veggie Delite"
+            ]
+          },
+          {
+            id: "kaese",
+            label: "Käse",
+            type: "radio",
+            options: [
+              "Scheibenkäse",
+              "Cheddar",
+              "Mozzarella-Cheddar Mix",
+              "Frischkäse",
+              "Vegan Slices"
+            ]
+          },
+          {
+            id: "gemuese",
+            label: "Gemüse",
+            type: "checkbox",
+            options: [
+              "Salat",
+              "Rucola",
+              "Spinat",
+              "Tomaten",
+              "Gurken",
+              "Gewürzgurken",
+              "Rote Zwiebeln",
+              "Grüne Paprika",
+              "Mais",
+              "Karotten",
+              "Schwarze Oliven",
+              "Jalapeños"
+            ]
+          },
+          {
+            id: "saucen",
+            label: "Saucen",
+            type: "checkbox",
+            options: [
+              "Lite Mayonnaise",
+              "Sweet Onion",
+              "Chipotle Southwest",
+              "Hickory Smoked BBQ",
+              "Honey & Wholegrain Mustard",
+              "Caesar",
+              "Joghurt",
+              "Hot Sauce",
+              "Garlic & Herb",
+              "Vegan Garlic Aioli",
+              "Döner Sauce"
+            ]
+          },
+          {
+            id: "extras",
+            label: "Extras",
+            type: "checkbox",
+            options: [
+              "Doppelt Fleisch",
+              "Extra Käse",
+              "Extra Bacon",
+              "Guacamole"
+            ]
+          }
         ]
       },
       pizza: {
-        key: "pizza",
         title: "Pizza-Konfigurator",
         emoji: "🍕",
         accent: "#ea580c",
         categories: [
           { id: "groesse", label: "Größe", type: "radio", options: ["Normal", "Groß", "Familie"] },
           { id: "boden", label: "Boden", type: "radio", options: ["Klassisch", "Dünn & knusprig", "Käserand"] },
-          { id: "belag", label: "Belag", type: "checkbox", options: ["Margherita", "Salami", "Funghi", "Spinat", "Zwiebeln", "Jalapeños", "Rucola"] },
-          { id: "chili", label: "Extra Chili-Öl", type: "toggle", options: [] }
+          { id: "belaege", label: "Beläge", type: "checkbox", options: ["Salami", "Schinken", "Pilze", "Paprika", "Zwiebeln", "Oliven", "Jalapeños"] },
+          { id: "scharf", label: "Chili-Öl dazu", type: "toggle" }
         ]
       },
       burger: {
-        key: "burger",
         title: "Burger-Konfigurator",
         emoji: "🍔",
         accent: "#d97706",
         categories: [
           { id: "patty", label: "Patty", type: "radio", options: ["Beef", "Crispy Chicken", "Veggie", "Double Beef"] },
           { id: "kaese", label: "Käse", type: "radio", options: ["Cheddar", "Bergkäse", "Ohne"] },
-          { id: "extras", label: "Extras", type: "checkbox", options: ["Bacon", "Zwiebeln", "Gurke", "Jalapeños", "Spezialsoße"] },
-          { id: "menue", label: "Als Menü", type: "toggle", options: [] }
+          { id: "toppings", label: "Toppings", type: "checkbox", options: ["Bacon", "Zwiebeln", "Gurken", "Tomaten", "Jalapeños"] },
+          { id: "menue", label: "Als Menü", type: "toggle" }
         ]
       }
     };
-    let currentConfig = structuredClone(TEMPLATES.subway);
+
+    const STORAGE_KEY = "byte_builder_config_v1";
+
+    function loadInitialConfig() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.categories)) return parsed;
+        }
+      } catch (_) {}
+      return structuredClone(TEMPLATES.subway);
+    }
+
+    let currentConfig = loadInitialConfig();
     let draftConfig = null;
+
+    function escapeHtml(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;");
+    }
 
     function showToast(msg) {
       const el = document.getElementById("toast");
@@ -350,103 +455,120 @@
       showToast._t = setTimeout(() => el.classList.remove("show"), 2000);
     }
 
-    function escapeHtml(str) {
-      return String(str ?? "").replace(/[&<>"']/g, (m) => ({
-        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
-      }[m]));
-    }
-
     function applyTheme() {
       document.documentElement.style.setProperty("--accent", currentConfig.accent || "#16a34a");
       document.getElementById("brandEmoji").textContent = currentConfig.emoji || "🥪";
       document.getElementById("brandTitle").textContent = currentConfig.title || "Konfigurator";
+      document.title = `${currentConfig.title || "Konfigurator"} (Ohne Datenbank)`;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(currentConfig));
+      } catch (_) {}
     }
 
     function renderForm() {
-      const wrap = document.getElementById("dynamicFields");
-      wrap.innerHTML = "";
-
-      for (const cat of currentConfig.categories) {
-        const field = document.createElement("div");
-        field.className = "field";
-
+      const container = document.getElementById("dynamicFields");
+      container.innerHTML = (currentConfig.categories || []).map((cat, idx) => {
+        const name = `cat_${cat.id || idx}`;
         if (cat.type === "toggle") {
-          field.innerHTML = `
-            <label class="toggle-row">
-              <span><strong>${escapeHtml(cat.label)}</strong></span>
-              <input type="checkbox" data-cat="${cat.id}" data-type="toggle" />
-            </label>
+          return `
+            <div class="field">
+              <label class="toggle-row">
+                <span class="lbl" style="margin:0;">${escapeHtml(cat.label)}</span>
+                <input type="checkbox" name="${escapeHtml(name)}" data-label="${escapeHtml(cat.label)}" data-type="toggle" />
+              </label>
+            </div>
           `;
-        } else {
-          const inputType = cat.type === "checkbox" ? "checkbox" : "radio";
-          const chips = (cat.options || []).map((opt) => `
-            <label class="chip">
-              <input type="${inputType}" name="cat_${cat.id}" value="${escapeHtml(opt)}" data-cat="${cat.id}" data-type="${inputType}" />
-              <span>${escapeHtml(opt)}</span>
-            </label>
-          `).join("");
-          field.innerHTML = `<span class="lbl">${escapeHtml(cat.label)}</span><div class="options">${chips}</div>`;
         }
-        wrap.appendChild(field);
-      }
-      updateMessage();
+        const inputType = cat.type === "checkbox" ? "checkbox" : "radio";
+        const chips = (cat.options || []).map((opt, oIdx) => `
+          <label class="chip">
+            <input
+              type="${inputType}"
+              name="${escapeHtml(name)}"
+              value="${escapeHtml(opt)}"
+              data-label="${escapeHtml(cat.label)}"
+              data-type="${inputType}"
+              ${inputType === "radio" && oIdx === 0 ? "checked" : ""}
+            />
+            <span>${escapeHtml(opt)}</span>
+          </label>
+        `).join("");
+
+        return `
+          <div class="field">
+            <span class="lbl">${escapeHtml(cat.label)}</span>
+            <div class="options">${chips}</div>
+          </div>
+        `;
+      }).join("");
+
+      updatePreview();
     }
 
     function collectSelection() {
-      const name = document.getElementById("guestName").value.trim() || "Anonym";
-      const note = document.getElementById("guestNote").value.trim();
+      const form = document.getElementById("orderForm");
+      const name = (document.getElementById("guestName").value || "").trim() || "Gast";
+      const note = (document.getElementById("guestNote").value || "").trim();
       const selections = {};
 
-      for (const cat of currentConfig.categories) {
+      for (const cat of currentConfig.categories || []) {
+        const inputName = `cat_${cat.id}`;
+        const inputs = [...form.querySelectorAll(`[name="${CSS.escape(inputName)}"]`)];
+        if (!inputs.length) continue;
+
         if (cat.type === "toggle") {
-          const el = document.querySelector(`[data-cat="${cat.id}"][data-type="toggle"]`);
-          selections[cat.label] = Boolean(el?.checked);
+          selections[cat.label] = inputs[0].checked ? "Ja" : "Nein";
         } else if (cat.type === "checkbox") {
-          selections[cat.label] = [...document.querySelectorAll(`[data-cat="${cat.id}"][data-type="checkbox"]:checked`)].map((i) => i.value);
+          selections[cat.label] = inputs.filter((i) => i.checked).map((i) => i.value);
         } else {
-          const checked = document.querySelector(`[data-cat="${cat.id}"][data-type="radio"]:checked`);
+          const checked = inputs.find((i) => i.checked);
           selections[cat.label] = checked ? checked.value : "";
         }
       }
 
-      return { template: currentConfig.title, name, selections, note };
+      return {
+        configTitle: currentConfig.title,
+        name,
+        selections,
+        note,
+        createdAt: new Date().toISOString()
+      };
     }
 
     function formatMessage(data) {
-      const lines = [
-        `${currentConfig.emoji || "🥪"} ${data.template} – ${data.name}`,
-        "------------------------"
-      ];
-
+      const lines = [`${currentConfig.emoji || "🥪"} ${data.configTitle} – ${data.name}`];
       for (const [label, val] of Object.entries(data.selections)) {
-        if (typeof val === "boolean") {
-          lines.push(`${label}: ${val ? "Ja" : "Nein"}`);
-        } else if (Array.isArray(val)) {
-          if (val.length) lines.push(`${label}: ${val.join(", ")}`);
-        } else if (val) {
-          lines.push(`${label}: ${val}`);
-        }
+        const formatted = Array.isArray(val) ? (val.length ? val.join(", ") : "–") : (val || "–");
+        lines.push(`• ${label}: ${formatted}`);
       }
-
-      if (data.note) lines.push(`Extrawünsche: ${data.note}`);
+      if (data.note) lines.push(`• Extrawünsche: ${data.note}`);
       return lines.join("\n");
     }
 
-    function updateMessage() {
+    function updatePreview() {
       document.getElementById("messageOutput").value = formatMessage(collectSelection());
     }
 
-    document.getElementById("orderForm").addEventListener("input", updateMessage);
-    document.getElementById("orderForm").addEventListener("change", updateMessage);
+    document.getElementById("orderForm").addEventListener("input", updatePreview);
+    document.getElementById("orderForm").addEventListener("change", updatePreview);
 
     document.getElementById("btnResetForm").addEventListener("click", () => {
       document.getElementById("orderForm").reset();
-      updateMessage();
+      renderForm();
+      showToast("Auswahl zurückgesetzt.");
     });
 
     document.getElementById("btnCopyText").addEventListener("click", async () => {
-      await navigator.clipboard.writeText(document.getElementById("messageOutput").value);
-      showToast("Text kopiert!");
+      const text = document.getElementById("messageOutput").value;
+      try {
+        await navigator.clipboard.writeText(text);
+        showToast("Text kopiert!");
+      } catch (_) {
+        const ta = document.getElementById("messageOutput");
+        ta.select();
+        document.execCommand("copy");
+        showToast("Text kopiert!");
+      }
     });
 
     function downloadFile(filename, content, mime) {
@@ -461,14 +583,14 @@
 
     document.getElementById("btnDownloadTxt").addEventListener("click", () => {
       const data = collectSelection();
-      const safeName = data.name.toLowerCase().replace(/[^a-z0-9_-]+/gi, "-");
+      const safeName = data.name.toLowerCase().replace(/[^a-z0-9_-]+/gi, "-") || "gast";
       downloadFile(`bestellung-${safeName}.txt`, formatMessage(data), "text/plain;charset=utf-8");
       showToast(".txt heruntergeladen!");
     });
 
     document.getElementById("btnDownloadJson").addEventListener("click", () => {
       const data = collectSelection();
-      const safeName = data.name.toLowerCase().replace(/[^a-z0-9_-]+/gi, "-");
+      const safeName = data.name.toLowerCase().replace(/[^a-z0-9_-]+/gi, "-") || "gast";
       downloadFile(`bestellung-${safeName}.json`, JSON.stringify(data, null, 2), "application/json");
       showToast(".json heruntergeladen!");
     });
