@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sub-Konfigurator (Ohne Datenbank)</title>
+  <style>
+    :root {
+      --accent: #16a34a;
+      --accent-soft: color-mix(in srgb, var(--accent) 14%, transparent);
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-2: #0b1220;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #334155;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(15, 23, 42, 0.92);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1.15rem;
+      font-weight: 700;
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+
+    button, select, input, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    button {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 13px;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.12s;
+    }
+
+    button:hover { border-color: var(--accent); }
+    button:active { transform: scale(0.98); }
+
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    main {
+      max-width: 1120px;
+      margin: 22px auto;
+      padding: 0 18px 48px;
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 20px;
+    }
+
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+    }
+
+    .card h2 {
+      margin: 0 0 14px;
+      font-size: 1.05rem;
+    }
+
+    .meme-box {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 16px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .meme-svg {
+      width: 84px;
+      height: 84px;
+      flex: 0 0 auto;
+    }
+
+    .meme-caption strong {
+      display: block;
+      font-size: 0.95rem;
+    }
+
+    .meme-caption span {
+      color: var(--muted);
+      font-size: 0.82rem;
+    }
+
+    @keyframes memeWiggle {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      25% { transform: rotate(-4deg) scale(1.04); }
+      75% { transform: rotate(4deg) scale(1.04); }
+    }
+
+    .meme-box.wiggle .meme-svg {
+      animation: memeWiggle 0.45s ease;
+    }
+
+    .field { margin-bottom: 14px; }
+
+    .field label.lbl, .field span.lbl {
+      display: block;
+      font-weight: 600;
+      margin-bottom: 6px;
+      font-size: 0.92rem;
+    }
+
+    input[type="text"], textarea, select {
+      width: 100%;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+    }
+
+    .options {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      cursor: pointer;
+      user-select: none;
+      font-size: 0.9rem;
+    }
+
+    .chip input { accent-color: var(--accent); }
+    .chip:has(input:checked) {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .preview-box {
+      width: 100%;
+      min-height: 230px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.88rem;
+      resize: vertical;
+    }
+
+    .muted { color: var(--muted); font-size: 0.86rem; }
+
+    .toast {
+      position: fixed;
+      bottom: 18px;
+      right: 18px;
+      background: var(--accent);
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-weight: 600;
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.2s, transform 0.2s;
+      pointer-events: none;
+      z-index: 50;
+    }
+
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    dialog {
+      width: min(720px, 94vw);
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+    }
+
+    dialog::backdrop { background: rgba(2, 6, 23, 0.72); }
+
+    .editor-cat {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 10px;
+    }
+
+    .editor-grid {
+      display: grid;
+      grid-template-columns: 1fr 150px 110px auto;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    @media (max-width: 640px) {
+      .editor-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span id="brandEmoji">🥪</span>
+      <span id="brandTitle">Sub-Konfigurator</span>
+    </div>
+    <div class="toolbar">
+      <select id="templateSelect" aria-label="Vorlage wählen">
+        <option value="subway">Vorlage: Subway</option>
+        <option value="pizza">Vorlage: Pizza</option>
+        <option value="burger">Vorlage: Burger</option>
+      </select>
+      <button id="btnOpenEditor" type="button">Vorlage anpassen</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card">
+      <div id="memeBox" class="meme-box" title="Klick mich für Drama">
+        <svg id="memeSvg" class="meme-svg" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="50" cy="50" r="44" fill="#facc15" stroke="#1e293b" stroke-width="4" />
+          <g id="memeEyes">
+            <circle cx="34" cy="40" r="7" fill="#0f172a" />
+            <circle cx="66" cy="40" r="7" fill="#0f172a" />
+            <circle cx="36" cy="37" r="2.5" fill="#fff" />
+            <circle cx="68" cy="37" r="2.5" fill="#fff" />
+          </g>
+          <path id="memeMouth" d="M 26 63 Q 50 82 74 63" fill="none" stroke="#0f172a" stroke-width="5" stroke-linecap="round" />
+          <g id="memeProp">
+            <rect x="20" y="12" width="60" height="10" rx="5" fill="#16a34a" />
+          </g>
+        </svg>
+        <div class="meme-caption">
+          <strong id="memeHeadline">„Ich nehme nur ganz wenig Soße.“</strong>
+          <span id="memeSubline">– Letzte Worte vor der Sandwich-Kunst (klick für Meme-Modus)</span>
+        </div>
+      </div>
+
+      <h2>1. Dein Teil konfigurieren</h2>
+      <form id="orderForm">
+        <div class="field">
+          <label class="lbl" for="guestName">Dein Name</label>
+          <input id="guestName" type="text" placeholder="z. B. Max" autocomplete="off" />
+        </div>
+
+        <div id="dynamicFields"></div>
+
+        <div class="field">
+          <label class="lbl" for="guestNote">Extrawünsche</label>
+          <input id="guestNote" type="text" placeholder="z. B. extra Jalapeños, nicht zu scharf" />
+        </div>
+
+        <div class="actions">
+          <button id="btnResetForm" type="button">Auswahl zurücksetzen</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>2. Deine Textnachricht</h2>
+      <p class="muted">Kein Server, keine Datenbank – nur dein Text zum Kopieren oder Herunterladen.</p>
+
+      <div class="field">
+        <label class="lbl" for="messageOutput">Vorschau</label>
+        <textarea id="messageOutput" class="preview-box" readonly></textarea>
+      </div>
+
+      <div class="actions">
+        <button id="btnCopyText" class="primary" type="button">Text kopieren</button>
+        <button id="btnDownloadTxt" type="button">Als .txt herunterladen</button>
+        <button id="btnDownloadJson" type="button">Als .json herunterladen</button>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="editorDialog">
+    <h2>Vorlage anpassen</h2>
+    <div class="editor-grid" style="grid-template-columns: 80px 1fr 130px;">
+      <input id="cfgEmoji" type="text" maxlength="4" placeholder="Emoji" />
+      <input id="cfgTitle" type="text" placeholder="Titel" />
+      <input id="cfgAccent" type="color" title="Akzentfarbe" />
+    </div>
+    <div id="editorCategories"></div>
+    <div class="actions">
+      <button id="btnAddCategory" type="button">+ Kategorie</button>
+      <button id="btnSaveConfig" class="primary" type="button">Übernehmen</button>
+      <button id="btnCloseEditor" type="button">Abbrechen</button>
+    </div>
+  </dialog>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const TEMPLATES = {
+      subway: {
+        key: "subway",
+        title: "Sub-Konfigurator",
+        emoji: "🥪",
+        accent: "#16a34a",
+        memeTitle: "„Ich nehme nur ganz wenig Soße.“",
+        memeSub: "– Letzte Worte vor der Sandwich-Kunst",
+        categories: [
+          { id: "groesse", label: "Größe", type: "radio", options: ["15 cm", "30 cm"] },
+          { id: "brot", label: "Brot", type: "radio", options: ["Italian", "Cheese Oregano", "Vollkorn", "Sesam"] },
+          { id: "belag", label: "Belag", type: "radio", options: ["Chicken Teriyaki", "Tuna", "Italian B.M.T.", "Veggie Delite", "Steak & Cheese"] },
+          { id: "kaese", label: "Käse", type: "radio", options: ["Cheddar", "American Cheese", "Reibekäse", "Ohne Käse"] },
+          { id: "toasted", label: "Getoastet", type: "toggle", options: [] },
+          { id: "gemuese", label: "Gemüse", type: "checkbox", options: ["Salat", "Gurke", "Tomate", "Zwiebeln", "Paprika", "Jalapeños", "Oliven"] },
+          { id: "sossen", label: "Soßen", type: "checkbox", options: ["Sweet Onion", "Chipotle", "Honey Mustard", "Knoblauch", "BBQ"] }
+        ]
+      },
+      pizza: {
+        key: "pizza",
+        title: "Pizza-Konfigurator",
+        emoji: "🍕",
+        accent: "#ea580c",
+        memeTitle: "„Ananas auf Pizza?“",
+        memeSub: "– Freundeskreis betritt den Chat",
+        categories: [
+          { id: "groesse", label: "Größe", type: "radio", options: ["Normal", "Groß", "Familie"] },
+          { id: "boden", label: "Boden", type: "radio", options: ["Klassisch", "Dünn & knusprig", "Käserand"] },
+          { id: "belag", label: "Belag", type: "checkbox", options: ["Margherita", "Salami", "Funghi", "Spinat", "Zwiebeln", "Jalapeños", "Rucola"] },
+          { id: "chili", label: "Extra Chili-Öl", type: "toggle", options: [] }
+        ]
+      },
+      burger: {
+        key: "burger",
+        title: "Burger-Konfigurator",
+        emoji: "🍔",
+        accent: "#d97706",
+        memeTitle: "„Ich ess den ganz entspannt ohne Besteck.“",
+        memeSub: "– 3 Sekunden später: Servietten-Notstand",
+        categories: [
+          { id: "patty", label: "Patty", type: "radio", options: ["Beef", "Crispy Chicken", "Veggie", "Double Beef"] },
+          { id: "kaese", label: "Käse", type: "radio", options: ["Cheddar", "Bergkäse", "Ohne"] },
+          { id: "extras", label: "Extras", type: "checkbox", options: ["Bacon", "Zwiebeln", "Gurke", "Jalapeños", "Spezialsoße"] },
+          { id: "menue", label: "Als Menü", type: "toggle", options: [] }
+        ]
+      }
+    };
+
+    const MEME_MODES = [
+      { mouth: "M 26 63 Q 50 82 74 63", note: "Klick für Panik-Modus" },
+      { mouth: "M 32 72 Q 50 56 68 72", note: "Klick für Schock-Modus" },
+      { mouth: "M 30 68 L 70 68", note: "Klick für Zurück-Modus" }
+    ];
+    let memeIdx = 0;
+
+    let currentConfig = structuredClone(TEMPLATES.subway);
+    let draftConfig = null;
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 2000);
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "").replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    function applyTheme() {
+      document.documentElement.style.setProperty("--accent", currentConfig.accent || "#16a34a");
+      document.getElementById("brandEmoji").textContent = currentConfig.emoji || "🥪";
+      document.getElementById("brandTitle").textContent = currentConfig.title || "Konfigurator";
+      document.getElementById("memeHeadline").textContent = currentConfig.memeTitle || "„Wird schon schmecken.“";
+      document.getElementById("memeSubline").textContent = currentConfig.memeSub || "– Sammelbestellungs-Weisheit";
+      document.querySelector("#memeProp rect").setAttribute("fill", currentConfig.accent || "#16a34a");
+    }
+
+    function renderForm() {
+      const wrap = document.getElementById("dynamicFields");
+      wrap.innerHTML = "";
+
+      for (const cat of currentConfig.categories) {
+        const field = document.createElement("div");
+        field.className = "field";
+
+        if (cat.type === "toggle") {
+          field.innerHTML = `
+            <label class="toggle-row">
+              <span><strong>${escapeHtml(cat.label)}</strong></span>
+              <input type="checkbox" data-cat="${cat.id}" data-type="toggle" />
+            </label>
+          `;
+        } else {
+          const inputType = cat.type === "checkbox" ? "checkbox" : "radio";
+          const chips = (cat.options || []).map((opt) => `
+            <label class="chip">
+              <input type="${inputType}" name="cat_${cat.id}" value="${escapeHtml(opt)}" data-cat="${cat.id}" data-type="${inputType}" />
+              <span>${escapeHtml(opt)}</span>
+            </label>
+          `).join("");
+          field.innerHTML = `<span class="lbl">${escapeHtml(cat.label)}</span><div class="options">${chips}</div>`;
+        }
+        wrap.appendChild(field);
+      }
+      updateMessage();
+    }
+
+    function collectSelection() {
+      const name = document.getElementById("guestName").value.trim() || "Anonym";
+      const note = document.getElementById("guestNote").value.trim();
+      const selections = {};
+
+      for (const cat of currentConfig.categories) {
+        if (cat.type === "toggle") {
+          const el = document.querySelector(`[data-cat="${cat.id}"][data-type="toggle"]`);
+          selections[cat.label] = Boolean(el?.checked);
+        } else if (cat.type === "checkbox") {
+          selections[cat.label] = [...document.querySelectorAll(`[data-cat="${cat.id}"][data-type="checkbox"]:checked`)].map((i) => i.value);
+        } else {
+          const checked = document.querySelector(`[data-cat="${cat.id}"][data-type="radio"]:checked`);
+          selections[cat.label] = checked ? checked.value : "";
+        }
+      }
+
+      return { template: currentConfig.title, name, selections, note };
+    }
+
+    function formatMessage(data) {
+      const lines = [
+        `${currentConfig.emoji || "🥪"} ${data.template} – ${data.name}`,
+        "------------------------"
+      ];
+
+      for (const [label, val] of Object.entries(data.selections)) {
+        if (typeof val === "boolean") {
+          lines.push(`${label}: ${val ? "Ja" : "Nein"}`);
+        } else if (Array.isArray(val)) {
+          if (val.length) lines.push(`${label}: ${val.join(", ")}`);
+        } else if (val) {
+          lines.push(`${label}: ${val}`);
+        }
+      }
+
+      if (data.note) lines.push(`Extrawünsche: ${data.note}`);
+      return lines.join("\n");
+    }
+
+    function updateMessage() {
+      document.getElementById("messageOutput").value = formatMessage(collectSelection());
+    }
+
+    document.getElementById("orderForm").addEventListener("input", updateMessage);
+    document.getElementById("orderForm").addEventListener("change", updateMessage);
+
+    document.getElementById("btnResetForm").addEventListener("click", () => {
+      document.getElementById("orderForm").reset();
+      updateMessage();
+    });
+
+    document.getElementById("memeBox").addEventListener("click", () => {
+      memeIdx = (memeIdx + 1) % MEME_MODES.length;
+      document.getElementById("memeMouth").setAttribute("d", MEME_MODES[memeIdx].mouth);
+      const box = document.getElementById("memeBox");
+      box.classList.remove("wiggle");
+      void box.offsetWidth;
+      box.classList.add("wiggle");
+      showToast(MEME_MODES[memeIdx].note);
+    });
+
+    document.getElementById("btnCopyText").addEventListener("click", async () => {
+      await navigator.clipboard.writeText(document.getElementById("messageOutput").value);
+      showToast("Text kopiert!");
+    });
+
+    function downloadFile(filename, content, mime) {
+      const blob = new Blob([content], { type: mime });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById("btnDownloadTxt").addEventListener("click", () => {
+      const data = collectSelection();
+      const safeName = data.name.toLowerCase().replace(/[^a-z0-9_-]+/gi, "-");
+      downloadFile(`bestellung-${safeName}.txt`, formatMessage(data), "text/plain;charset=utf-8");
+      showToast(".txt heruntergeladen!");
+    });
+
+    document.getElementById("btnDownloadJson").addEventListener("click", () => {
+      const data = collectSelection();
+      const safeName = data.name.toLowerCase().replace(/[^a-z0-9_-]+/gi, "-");
+      downloadFile(`bestellung-${safeName}.json`, JSON.stringify(data, null, 2), "application/json");
+      showToast(".json heruntergeladen!");
+    });
+
+    document.getElementById("templateSelect").addEventListener("change", (e) => {
+      const tpl = TEMPLATES[e.target.value];
+      if (!tpl) return;
+      currentConfig = structuredClone(tpl);
+      applyTheme();
+      renderForm();
+    });
+
+    // Editor
+    const dialog = document.getElementById("editorDialog");
+    function renderEditor() {
+      document.getElementById("editorCategories").innerHTML = draftConfig.categories.map((cat, i) => `
+        <div class="editor-cat">
+          <div class="editor-grid">
+            <input type="text" value="${escapeHtml(cat.label)}" data-i="${i}" data-f="label" />
+            <select data-i="${i}" data-f="type">
+              <option value="radio" ${cat.type === "radio" ? "selected" : ""}>Einfachauswahl</option>
+              <option value="checkbox" ${cat.type === "checkbox" ? "selected" : ""}>Mehrfachauswahl</option>
+              <option value="toggle" ${cat.type === "toggle" ? "selected" : ""}>Ja/Nein-Toggle</option>
+            </select>
+            <span></span>
+            <button type="button" data-del="${i}">Löschen</button>
+          </div>
+          ${cat.type === "toggle" ? "" : `
+            <input type="text" value="${escapeHtml((cat.options || []).join(", "))}" data-i="${i}" data-f="options" placeholder="Optionen, durch Komma getrennt" />
+          `}
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("btnOpenEditor").addEventListener("click", () => {
+      draftConfig = structuredClone(currentConfig);
+      document.getElementById("cfgEmoji").value = draftConfig.emoji;
+      document.getElementById("cfgTitle").value = draftConfig.title;
+      document.getElementById("cfgAccent").value = draftConfig.accent;
+      renderEditor();
+      dialog.showModal();
+    });
+
+    document.getElementById("editorCategories").addEventListener("input", (e) => {
+      const i = Number(e.target.dataset.i);
+      const f = e.target.dataset.f;
+      if (Number.isNaN(i) || !f) return;
+      if (f === "options") draftConfig.categories[i].options = e.target.value.split(",").map((s) => s.trim()).filter(Boolean);
+      else draftConfig.categories[i][f] = e.target.value;
+    });
+
+    document.getElementById("editorCategories").addEventListener("change", (e) => {
+      const i = Number(e.target.dataset.i);
+      if (e.target.dataset.f === "type") {
+        draftConfig.categories[i].type = e.target.value;
+        renderEditor();
+      }
+    });
+
+    document.getElementById("editorCategories").addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-del]");
+      if (!btn) return;
+      draftConfig.categories.splice(Number(btn.dataset.del), 1);
+      renderEditor();
+    });
+
+    document.getElementById("btnAddCategory").addEventListener("click", () => {
+      draftConfig.categories.push({ id: "c_" + Date.now(), label: "Neu", type: "radio", options: ["A", "B"] });
+      renderEditor();
+    });
+
+    document.getElementById("btnSaveConfig").addEventListener("click", () => {
+      draftConfig.emoji = document.getElementById("cfgEmoji").value.trim() || "🥪";
+      draftConfig.title = document.getElementById("cfgTitle").value.trim() || "Konfigurator";
+      draftConfig.accent = document.getElementById("cfgAccent").value || "#16a34a";
+      currentConfig = structuredClone(draftConfig);
+      applyTheme();
+      renderForm();
+      dialog.close();
+      showToast("Vorlage übernommen.");
+    });
+
+    document.getElementById("btnCloseEditor").addEventListener("click", () => dialog.close());
+
+    applyTheme();
+    renderForm();
+  </script>
+</body>
+</html>
